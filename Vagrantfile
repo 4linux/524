@@ -24,7 +24,11 @@ Vagrant.configure("2") do |config|
     config.vbguest.iso_path = guest_additions_iso
   else
     config.vbguest.iso_path = 'https://download.virtualbox.org/virtualbox/%{version}/VBoxGuestAdditions_%{version}.iso'
-  end  
+  end
+
+  # Troca o mirror antes do vbguest instalar build-essential/headers
+  apt_mirror = 'sed -i -E "s#https?://(archive|security)\.ubuntu\.com#http://br.archive.ubuntu.com#g" /etc/apt/sources.list'
+  config.vbguest.installer_hooks[:before_install] = [apt_mirror, 'apt-get update -qq']
 
   vms.each do |name, conf|
     #config.vbguest.iso_path = "https://download.virtualbox.org/virtualbox/7.0.8/VBoxGuestAdditions_7.0.8.iso"
@@ -38,6 +42,7 @@ Vagrant.configure("2") do |config|
         vb.memory = conf['memory']
         vb.cpus = conf['cpus']
       end
+      k.vm.provision 'shell', inline: apt_mirror
       k.vm.provision 'shell', inline: 'which ansible-playbook || (apt-get update -qq && apt-get install -y -qq python3-pip && pip3 install --quiet "ansible<7")'
       k.vm.provision 'ansible_local' do |ansible|
         ansible.playbook = "#{conf['provision']}"
